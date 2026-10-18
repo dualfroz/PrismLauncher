@@ -139,6 +139,11 @@ class copy : public QObject {
         m_overwrite = overwrite;
         return *this;
     }
+    copy& abortWhen(std::function<bool()> shouldAbort)
+    {
+        m_shouldAbort = std::move(shouldAbort);
+        return *this;
+    }
 
     bool operator()(bool dryRun = false) { return operator()(QString(), dryRun); }
 
@@ -161,6 +166,7 @@ class copy : public QObject {
     Filter m_matcher = nullptr;
     bool m_whitelist = false;
     bool m_overwrite = false;
+    std::function<bool()> m_shouldAbort = nullptr;
     QDir m_src;
     QDir m_dst;
     qsizetype m_copied{};

@@ -1,4 +1,5 @@
 #include <QDir>
+#include <QDirIterator>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
@@ -301,6 +302,45 @@ class FileSystemTest : public QObject {
             }
 
             QVERIFY(target_dir.entryList(filter).contains("pack.mcmeta"));
+        }
+    }
+
+    void test_copy_abort()
+    {
+        QString folder = QFINDTESTDATA("testdata/FileSystem/test_folder");
+        auto countFiles = [](const QString& path) {
+            int count = 0;
+            QDirIterator it(path, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
+            while (it.hasNext()) {
+                it.next();
+                count++;
+            }
+            return count;
+        };
+
+        {
+            QTemporaryDir tempDir;
+            QString targetPath = FS::PathCombine(tempDir.path(), "test_folder");
+            FS::copy c(folder, targetPath);
+            c.abortWhen([] { return true; });
+
+            QVERIFY(!c());
+            QCOMPARE(c.totalCopied(), 0);
+            QCOMPARE(countFiles(targetPath), 0);
+        }
+
+        {
+            QTemporaryDir tempDir;
+            QString targetPath = FS::PathCombine(tempDir.path(), "test_folder");
+            FS::copy c(folder, targetPath);
+            c.abortWhen([&c] { return c.totalCopied() >= 2; });
+
+            QVERIFY(!c());
+            QCOMPARE(c.totalCopied(), 2);
+            QCOMPARE(countFiles(targetPath), 2);
+
+            QVERIFY(FS::deletePath(targetPath));
+            QVERIFY(!QFileInfo::exists(targetPath));
         }
     }
 

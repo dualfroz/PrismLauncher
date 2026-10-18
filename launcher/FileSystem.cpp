@@ -489,6 +489,9 @@ bool copy::operator()(const QString& offset, bool dryRun)
     }
 
     for (const auto& entry : QDirListing(src, filters)) {
+        if (m_shouldAbort && m_shouldAbort()) {
+            return false;
+        }
         auto srcPath = entry.absoluteFilePath();
         auto relativePath = srcDir.relativeFilePath(srcPath);
         copyFile(srcPath, relativePath);
