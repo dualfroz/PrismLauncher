@@ -10,6 +10,7 @@
 
 InstanceCopyTask::InstanceCopyTask(BaseInstance* origInstance, const InstanceCopyPrefs& prefs)
 {
+    setAbortable(true);
     m_origInstance = origInstance;
     m_keepPlaytime = prefs.isKeepPlaytimeEnabled();
     m_useLinks = prefs.isUseSymLinksEnabled();
@@ -64,6 +65,7 @@ void InstanceCopyTask::executeTask()
 
                 savesCopy = std::make_unique<FS::copy>(FS::PathCombine(m_origInstance->gameRoot(), "saves"),
                                                        FS::PathCombine(staging_mc_dir, "saves"));
+                savesCopy->abortWhen([this] { return m_aborted.load(); });
                 (*savesCopy)(true);
                 setProgress(0, savesCopy->totalCopied());
                 connect(savesCopy.get(), &FS::copy::fileCopied, this,
@@ -109,6 +111,7 @@ void InstanceCopyTask::executeTask()
         }
         FS::copy folderCopy(m_origInstance->instanceRoot(), m_stagingPath);
         folderCopy.matcher(m_matcher);
+        folderCopy.abortWhen([this] { return m_aborted.load(); });
 
         folderCopy(true);
         setProgress(0, folderCopy.totalCopied());
@@ -116,12 +119,16 @@ void InstanceCopyTask::executeTask()
         return folderCopy();
     });
     connect(&m_copyFutureWatcher, &QFutureWatcher<bool>::finished, this, &InstanceCopyTask::copyFinished);
-    connect(&m_copyFutureWatcher, &QFutureWatcher<bool>::canceled, this, &InstanceCopyTask::copyAborted);
     m_copyFutureWatcher.setFuture(m_copyFuture);
 }
 
 void InstanceCopyTask::copyFinished()
 {
+    if (m_copyFuture.isCanceled()) {
+        emitAborted();
+        return;
+    }
+
     auto successful = m_copyFuture.result();
     if (!successful) {
         emitFailed(tr("Instance folder copy failed."));
@@ -171,14 +178,10 @@ void InstanceCopyTask::copyFinished()
     emitSucceeded();
 }
 
-void InstanceCopyTask::copyAborted()
-{
-    emitFailed(tr("Instance folder copy has been aborted."));
-}
-
 bool InstanceCopyTask::abort()
 {
     if (m_copyFutureWatcher.isRunning()) {
+        m_aborted.store(true);
         m_copyFutureWatcher.cancel();
         // NOTE: Here we don't do `emitAborted()` because it will be done when `m_copyFutureWatcher` actually cancels, which may not occur
         // immediately.
