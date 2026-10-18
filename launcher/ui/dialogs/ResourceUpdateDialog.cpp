@@ -92,7 +92,7 @@ void ResourceUpdateDialog::checkCandidates()
         for (const auto& failed : m_failedMetadata) {
             const auto& mod = std::get<0>(failed);
             const auto& reason = std::get<1>(failed);
-            text += tr("Mod name: %1<br>File name: %2<br>Reason: %3<br><br>").arg(mod->name(), mod->fileinfo().fileName(), reason);
+            text += tr("Name: %1<br>File name: %2<br>Reason: %3<br><br>").arg(mod->name(), mod->fileinfo().fileName(), reason);
         }
 
         ScrollMessageBox messageDialog(m_parent, tr("Metadata generation failed"),
@@ -188,7 +188,7 @@ void ResourceUpdateDialog::checkCandidates()
 
             qDebug() << mod->name() << "failed to check for updates!";
 
-            text += tr("Mod name: %1").arg(mod->name()) + "<br>";
+            text += tr("Name: %1").arg(mod->name()) + "<br>";
             if (!reason.isEmpty()) {
                 text += tr("Reason: %1").arg(reason) + "<br>";
             }
@@ -203,7 +203,7 @@ void ResourceUpdateDialog::checkCandidates()
         ScrollMessageBox messageDialog(m_parent, tr("Failed to check for updates"),
                                        tr("Could not check or get the following resources for updates:<br>"
                                           "Do you wish to proceed without those resources?"),
-                                       text, tr("Disable unavailable mods"));
+                                       text, tr("Disable unavailable resources"));
         messageDialog.setModal(true);
         if (messageDialog.exec() == QDialog::Rejected) {
             m_aborted = true;
@@ -348,8 +348,8 @@ auto ResourceUpdateDialog::ensureMetadata() -> bool
 
         ChooseProviderDialog chooser(this);
         chooser.setDescription(tr("The resource '%1' does not have a metadata yet. We need to generate it in order to track relevant "
-                                  "information on how to update this mod. "
-                                  "To do this, please select a mod provider which we can use to check for updates for this mod.")
+                                  "information on how to update this resource. "
+                                  "To do this, please select a provider which we can use to check for updates for this resource.")
                                    .arg(candidate->name()));
         auto confirmed = chooser.exec() == QDialog::DialogCode::Accepted;
 
@@ -453,7 +453,7 @@ void ResourceUpdateDialog::onMetadataFailed(Resource* resource, bool tryOthers, 
             m_secondTryMetadata->addTask(task);
         }
     } else {
-        QString reason{ tr("Couldn't find a valid version on the selected mod provider(s)") };
+        QString reason{ tr("Couldn't find a valid version on the selected provider(s)") };
 
         m_failedMetadata.append({ resource, reason });
     }
@@ -464,7 +464,7 @@ void ResourceUpdateDialog::appendResource(const CheckUpdateTask::Update& info, Q
     auto* itemTop = new QTreeWidgetItem(ui->modTreeWidget->topLevelItem(0));
     itemTop->setCheckState(0, info.enabled ? Qt::CheckState::Checked : Qt::CheckState::Unchecked);
     if (!info.enabled) {
-        itemTop->setToolTip(0, tr("Mod was disabled as it may be already installed."));
+        itemTop->setToolTip(0, tr("Resource was disabled as it may be already installed."));
     }
     itemTop->setText(0, info.name);
     itemTop->setExpanded(true);
